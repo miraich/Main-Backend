@@ -1,0 +1,11 @@
+package com.andrey.mainbackend.dto.auth;
+
+import lombok.Builder;
+import lombok.extern.jackson.Jacksonized;
+
+@Jacksonized
+@Builder(toBuilder = true)
+public record AccessTokenRs(
+        String accessToken
+) {
+}

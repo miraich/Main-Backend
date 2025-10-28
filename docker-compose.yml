@@ -1,0 +1,103 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: postgres-db
+    environment:
+      POSTGRES_PASSWORD: postgres
+    #    ports:
+    #      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    image: kinogeroy/front-sockets:v0.0.1
+    pull_policy: always
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      #      - "80:80"
+      - "443:443"
+    volumes:
+      - ./localhost.pem:/etc/nginx/ssl/localhost.pem:ro
+      - ./localhost-key.pem:/etc/nginx/ssl/localhost-key.pem:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    restart: unless-stopped
+
+  backend:
+    #    build: .
+    image: atread/main_backend:v0.0.1
+    container_name: main_backend
+    pull_policy: always
+    environment:
+      DB_PASSWORD: postgres
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      REDIS_PORT: 6380
+      PRIVATE_KEY_LOCATION: file:/app/certs/private.pem
+      PUBLIC_KEY_LOCATION: file:/app/certs/public.pem
+      SSL_CERT_LOCATION: file:/app/certs/keystore.p12
+    volumes:
+      - ./keystore.p12:/app/certs/keystore.p12:ro
+    ports:
+      - "8443:8443"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      watchtower:
+        condition: service_started
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.2.2
+    container_name: redis
+    environment:
+      - REDIS_PASSWORD=def_pwd
+      - REDIS_HOST=redis
+    #      - REDIS_USER=atread
+    #      - REDIS_USER_PASSWORD=atread_pwd
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    healthcheck:
+      test: [ "CMD", "redis-cli", "-a", "$REDIS_PASSWORD", "ping" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+
+  watchtower:
+    image: containrrr/watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --interval 1 --cleanup
+    restart: always
+
+  #  redis_insight:
+  #    image: redis/redisinsight
+  #    container_name: redis_insight
+  #    ports:
+  #      - "5540:5540"
+
+volumes:
+  postgres_data:
+  redis_data:
