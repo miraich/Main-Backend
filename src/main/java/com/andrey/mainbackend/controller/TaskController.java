@@ -4,7 +4,6 @@ import com.andrey.mainbackend.dto.CheckRq;
 import com.andrey.mainbackend.service.TaskProducer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,13 +20,8 @@ public class TaskController {
     private final TaskProducer taskProducer;
 
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @PostMapping("/http")
-    public Map<String, UUID> check(@RequestBody CheckRq checkRq) {
+    @PostMapping()
+    public Map<String, UUID> checkHttp(@RequestBody CheckRq checkRq) {
         return Map.of("taskId", taskProducer.save(checkRq));
-    }
-
-    @GetMapping("/test")
-    public String test() {
-        return "test";
     }
 }

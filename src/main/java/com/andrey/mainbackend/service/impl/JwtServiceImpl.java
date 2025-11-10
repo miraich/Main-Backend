@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -70,7 +71,7 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public Jwt decode(String token) {
+    public Jwt decode(String token) throws JwtException {
         return jwtDecoder.decode(token);
     }
 

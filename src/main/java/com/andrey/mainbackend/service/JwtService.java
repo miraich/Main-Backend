@@ -3,6 +3,7 @@ package com.andrey.mainbackend.service;
 import com.andrey.mainbackend.enums.TokenType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -18,7 +19,7 @@ public interface JwtService {
 
     boolean isRefreshToken(Jwt jwt);
 
-    Jwt decode(String token);
+    Jwt decode(String token) throws JwtException;
 
     String generateToken(Authentication auth, TokenType tokenType, long expiresInAmount, ChronoUnit chronoUnit);
 }

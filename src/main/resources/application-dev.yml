@@ -15,6 +15,16 @@ spring:
       namespace: spring:session
       flush-mode: on_save
 
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: Atread
+    password: pwd
+    virtual-host: /
+  jackson:
+    serialization:
+      INDENT_OUTPUT: true
+
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -43,5 +53,4 @@ server:
     key-store: ${SSL_CERT_LOCATION:classpath:keystore.p12}
     key-store-password: myPswd
     key-store-type: PKCS12
-    key-alias: WebsocketChat
-    key-password: myPswd
+    key-alias: ${KEY_ALIAS:WebsocketChat}

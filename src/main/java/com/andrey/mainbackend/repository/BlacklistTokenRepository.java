@@ -13,10 +13,9 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 @Profile("!test")
 public class BlacklistTokenRepository {
-    private final RedisTemplate<String, String> redisTemplate;
-
     public static final String REFRESH_BLACKLIST_PREFIX = "blacklist:refresh:";
     public static final String REFRESH_ACCESS_PREFIX = "blacklist:access:";
+    private final RedisTemplate<String, String> redisTemplate;
 
     /**
      * Blacklist a refresh token

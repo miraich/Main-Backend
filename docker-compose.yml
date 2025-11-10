@@ -22,11 +22,10 @@ services:
       backend:
         condition: service_started
     ports:
-      #      - "80:80"
+      - "80:80"
       - "443:443"
     volumes:
-      - ./localhost.pem:/etc/nginx/ssl/localhost.pem:ro
-      - ./localhost-key.pem:/etc/nginx/ssl/localhost-key.pem:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     restart: unless-stopped
 
@@ -39,12 +38,16 @@ services:
       DB_PASSWORD: postgres
       DB_HOST: postgres
       REDIS_HOST: redis
-      REDIS_PORT: 6380
-      PRIVATE_KEY_LOCATION: file:/app/certs/private.pem
+      REDIS_PORT: 6379
+      RABBIT_HOST: rabbitmq
+      PRIVATE_KEY_LOCATION: file:/app/certs/private-pkcs8.pem
       PUBLIC_KEY_LOCATION: file:/app/certs/public.pem
-      SSL_CERT_LOCATION: file:/app/certs/keystore.p12
+      SSL_CERT_LOCATION: file:/etc/letsencrypt/live/resolver.run.place/keystore.p12
+      KEY_ALIAS: resolver.run.place
     volumes:
-      - ./keystore.p12:/app/certs/keystore.p12:ro
+      - ./private-pkcs8.pem:/app/certs/private-pkcs8.pem:ro
+      - ./public.pem:/app/certs/public.pem:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
     ports:
       - "8443:8443"
     depends_on:
@@ -52,9 +55,29 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
       watchtower:
         condition: service_started
     restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.11-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: Atread
+      RABBITMQ_DEFAULT_PASS: pwd
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
   redis:
     image: redis:8.2.2
@@ -64,8 +87,8 @@ services:
       - REDIS_HOST=redis
     #      - REDIS_USER=atread
     #      - REDIS_USER_PASSWORD=atread_pwd
-    ports:
-      - "6380:6379"
+    #    ports:
+    #      - "6380:6379"
     volumes:
       - redis_data:/data
     deploy:
@@ -92,12 +115,7 @@ services:
     command: --interval 1 --cleanup
     restart: always
 
-  #  redis_insight:
-  #    image: redis/redisinsight
-  #    container_name: redis_insight
-  #    ports:
-  #      - "5540:5540"
-
 volumes:
   postgres_data:
   redis_data:
+  rabbitmq_data:

@@ -26,7 +26,7 @@ public class RefreshTokenFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
 
         return !path.startsWith("/api/auth/logout")
-                && !path.startsWith("/api/auth/refresh");
+                && !path.startsWith("/api/auth/refresh"); //todo
     }
 
     @Override

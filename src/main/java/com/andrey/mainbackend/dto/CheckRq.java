@@ -9,7 +9,6 @@ import lombok.extern.jackson.Jacksonized;
 @Builder(toBuilder = true)
 public record CheckRq(
         @NotBlank
-//        @URL
         String url,
 
         @NotBlank

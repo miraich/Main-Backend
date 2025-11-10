@@ -1,8 +1,7 @@
 package com.andrey.mainbackend.websocket;
 
 import com.andrey.mainbackend.service.impl.TaskResultListenerImpl;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -15,26 +14,26 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-@RequiredArgsConstructor
 public class TaskResultWebSocketHandler extends TextWebSocketHandler {
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+    private final TaskResultListenerImpl listener;
 
-    @Setter
-    private TaskResultListenerImpl listener;
+    public TaskResultWebSocketHandler(@Lazy TaskResultListenerImpl listener) {
+        this.listener = listener;
+    }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
         String taskId = getTaskId(session);
         sessions.put(taskId, session);
-        if (listener != null) {
-            listener.startListening(taskId);
-        }
+        listener.registerListener(taskId);
     }
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         String taskId = getTaskId(session);
         sessions.remove(taskId);
+        listener.unregisterListener(taskId);
     }
 
     private String getTaskId(WebSocketSession session) {
@@ -42,21 +41,14 @@ public class TaskResultWebSocketHandler extends TextWebSocketHandler {
         return uri.substring(uri.lastIndexOf('/') + 1);
     }
 
-    public void sendResultToClient(String taskId, String resultJson) {
-        WebSocketSession session = sessions.get(taskId);
+    public void sendResultToClient(String taskIdClient, String data) {
+        WebSocketSession session = sessions.get(taskIdClient);
         if (session != null && session.isOpen()) {
             try {
-                session.sendMessage(new TextMessage(resultJson));
+                session.sendMessage(new TextMessage(data));
             } catch (IOException e) {
-                throw new RuntimeException(e);
+                e.printStackTrace();
             }
         }
     }
-
-    public boolean isClientConnected(String taskId) {
-        WebSocketSession session = sessions.get(taskId);
-        return session != null && session.isOpen();
-    }
-
-
 }

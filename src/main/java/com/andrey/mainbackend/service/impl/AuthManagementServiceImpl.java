@@ -82,8 +82,8 @@ public class AuthManagementServiceImpl implements AuthManagementService {
                 null,
                 userDetails.getAuthorities()
         );
-        String accessToken = jwtService.generateToken(auth, TokenType.accessToken, 60, ChronoUnit.MINUTES);
-        String refreshTokenGen = jwtService.generateToken(auth, TokenType.refreshToken, 1, ChronoUnit.DAYS);
+        String accessToken = jwtService.generateToken(auth, TokenType.accessToken, 7, ChronoUnit.DAYS);
+        String refreshTokenGen = jwtService.generateToken(auth, TokenType.refreshToken, 7, ChronoUnit.DAYS);
 
         jwtService.blacklistRefreshToken(refreshToken, jwt.getExpiresAt());
         ResponseCookie refreshCookie = generateRefreshCookie(refreshTokenGen);
@@ -92,8 +92,8 @@ public class AuthManagementServiceImpl implements AuthManagementService {
     }
 
     private AuthenticationResult generateTokensCreateRs(HttpServletResponse response, Authentication auth) {
-        String accessToken = jwtService.generateToken(auth, TokenType.accessToken, 60, ChronoUnit.MINUTES);
-        String refreshToken = jwtService.generateToken(auth, TokenType.refreshToken, 1, ChronoUnit.DAYS);
+        String accessToken = jwtService.generateToken(auth, TokenType.accessToken, 7, ChronoUnit.DAYS);
+        String refreshToken = jwtService.generateToken(auth, TokenType.refreshToken, 7, ChronoUnit.DAYS);
 
         ResponseCookie refreshCookie = generateRefreshCookie(refreshToken);
 
@@ -107,7 +107,7 @@ public class AuthManagementServiceImpl implements AuthManagementService {
                 .httpOnly(true)
                 .secure(true)
                 .path("/api/auth")
-                .maxAge(Duration.of(1, ChronoUnit.DAYS))
+                .maxAge(Duration.of(7, ChronoUnit.DAYS))
                 .sameSite("None") //todo
                 .build();
     }

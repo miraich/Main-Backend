@@ -1,58 +1,79 @@
 package com.andrey.mainbackend.service.impl;
 
-import com.andrey.mainbackend.service.RedisService;
+import com.andrey.mainbackend.config.RabbitConfig;
 import com.andrey.mainbackend.websocket.TaskResultWebSocketHandler;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.RedisSystemException;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class TaskResultListenerImpl {
-    private final RedisService redisService;
-    private final TaskResultWebSocketHandler wsHandler;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final TaskResultWebSocketHandler handler;
+    private final ConnectionFactory connectionFactory;
+    private final RabbitAdmin rabbitAdmin;
+    private final DirectExchange resultExchange;
+    private final Map<String, SimpleMessageListenerContainer> taskListeners = new ConcurrentHashMap<>();
 
-    private final Map<String, Thread> activeListeners = new ConcurrentHashMap<>();
-
-
-    public void startListening(String taskId) {
-        activeListeners.computeIfAbsent(taskId, id -> {
-            Thread listenerThread = new Thread(() -> listenTask(id));
-            listenerThread.start();
-            return listenerThread;
-        });
+    public TaskResultListenerImpl(ConnectionFactory connectionFactory, @Lazy TaskResultWebSocketHandler handler,
+                                  RabbitAdmin rabbitAdmin, DirectExchange resultExchange) {
+        this.connectionFactory = connectionFactory;
+        this.handler = handler;
+        this.rabbitAdmin = rabbitAdmin;
+        this.resultExchange = resultExchange;
     }
 
-    private void listenTask(String taskId) {
-        while (wsHandler.isClientConnected(taskId)) {
-            try {
-                var messages = redisService.read(taskId);
-                if (messages == null || messages.isEmpty()) {
-                    continue;
-                }
+    public void registerListener(String taskId) {
+        if (taskListeners.containsKey(taskId)) {
+            return;
+        }
 
-                for (var msg : messages) {
-                    Map<Object, Object> raw = msg.getValue();
-                    Map<String, String> data = raw.entrySet().stream()
-                            .collect(Collectors.toMap(
-                                    e -> e.getKey().toString(),
-                                    e -> e.getValue() == null ? "" : e.getValue().toString()
-                            ));
-                    String resultJson = objectMapper.writeValueAsString(data);
-                    wsHandler.sendResultToClient(taskId, resultJson);
-                    redisService.acknowledge(msg, taskId);
-                }
-                activeListeners.remove(taskId);
-            } catch (JsonProcessingException |RedisSystemException e) {
+        String queueName = RabbitConfig.RESULT_ROUTING_KEY + taskId;
+
+        SimpleMessageListenerContainer container = new SimpleMessageListenerContainer();
+        container.setConnectionFactory(connectionFactory);
+        container.setQueueNames(queueName);
+
+        container.setMessageListener(message -> {
+            try {
+                handler.sendResultToClient(taskId, new String(message.getBody()));
+            } catch (Exception e) {
                 e.printStackTrace();
             }
+        });
+
+        container.start();
+
+        taskListeners.put(taskId, container);
+        System.out.println("Started listening for task: " + taskId);
+    }
+
+    public void unregisterListener(String taskId) {
+        SimpleMessageListenerContainer container = taskListeners.remove(taskId);
+        if (container != null) {
+            container.stop();
         }
+    }
+
+    public void createResultQueue(String taskId) {
+        String queueName = RabbitConfig.RESULT_ROUTING_KEY + taskId;
+
+        Map<String, Object> args = new HashMap<>();
+        Queue queue = new Queue(queueName, true, false, true, args);
+        rabbitAdmin.declareQueue(queue);
+
+        Binding binding = BindingBuilder.bind(queue)
+                .to(resultExchange)
+                .with(queueName);
+        rabbitAdmin.declareBinding(binding);
     }
 }
