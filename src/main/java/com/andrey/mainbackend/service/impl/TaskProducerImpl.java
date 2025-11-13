@@ -1,7 +1,8 @@
 package com.andrey.mainbackend.service.impl;
 
-import com.andrey.mainbackend.dto.CheckRq;
+import com.andrey.mainbackend.dto.check.CheckRq;
 import com.andrey.mainbackend.enums.TaskStatus;
+import com.andrey.mainbackend.listener.TaskResultListenerImpl;
 import com.andrey.mainbackend.model.Task;
 import com.andrey.mainbackend.service.RabbitService;
 import com.andrey.mainbackend.service.TaskProducer;

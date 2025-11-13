@@ -21,6 +21,7 @@ public class RabbitConfig {
     public static final String RESULT_ROUTING_KEY = "results-task-";
     public static final String TASK_ROUTING_KEY = "task-";
 
+
     @Bean
     public TopicExchange taskExchange() {
         return new TopicExchange(TASK_EXCHANGE);

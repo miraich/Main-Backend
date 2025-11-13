@@ -1,6 +1,6 @@
 package com.andrey.mainbackend.controller;
 
-import com.andrey.mainbackend.dto.CheckRq;
+import com.andrey.mainbackend.dto.check.CheckRq;
 import com.andrey.mainbackend.service.TaskProducer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

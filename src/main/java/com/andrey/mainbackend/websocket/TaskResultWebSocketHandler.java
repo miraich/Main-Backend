@@ -1,6 +1,6 @@
 package com.andrey.mainbackend.websocket;
 
-import com.andrey.mainbackend.service.impl.TaskResultListenerImpl;
+import com.andrey.mainbackend.listener.TaskResultListenerImpl;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;

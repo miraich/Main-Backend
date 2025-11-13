@@ -1,4 +1,4 @@
-package com.andrey.mainbackend.dto;
+package com.andrey.mainbackend.dto.check;
 
 import com.andrey.mainbackend.enums.CheckType;
 import jakarta.validation.constraints.NotBlank;

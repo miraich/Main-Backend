@@ -1,4 +1,4 @@
-package com.andrey.mainbackend.service.impl;
+package com.andrey.mainbackend.listener;
 
 import com.andrey.mainbackend.config.RabbitConfig;
 import com.andrey.mainbackend.websocket.TaskResultWebSocketHandler;
