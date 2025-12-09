@@ -15,7 +15,7 @@ spring:
       namespace: spring:session
       flush-mode: on_save
 
-  rabbitmq:
+    rabbitmq:
     host: ${RABBIT_HOST:localhost}
     port: ${RABBIT_PORT:5672}
     username: Atread
